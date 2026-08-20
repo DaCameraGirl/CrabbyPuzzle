@@ -1,220 +1,177 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Crabby Puzzle 🦀</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crabby Puzzle Arcade</title>
 <style>
-  :root { --bg:#042738; --panel:#0b4a5c; --accent:#2dd4bf; }
+  :root {
+    --bg:#041723;
+    --panel:#082f3f;
+    --panel2:#0a4051;
+    --text:#e8fffb;
+    --muted:#a8d7d2;
+    --accent:#22d3ee;
+    --coral:#fb7185;
+    --gold:#facc15;
+  }
+  * { box-sizing:border-box; }
   body {
-    margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif;
-    background: linear-gradient(180deg,#013a4a 0%, #042738 60%, #021824 100%);
-    color:#dff6f3; display:flex; flex-direction:column; align-items:center; min-height:100vh;
+    margin:0;
+    min-height:100vh;
+    font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(900px 420px at 18% 0%, #10586b 0%, transparent 62%),
+      radial-gradient(800px 520px at 92% 18%, #59315f 0%, transparent 60%),
+      linear-gradient(180deg, #07394a 0%, var(--bg) 70%);
   }
-  h1 { margin: 24px 0 8px; font-size: 2rem; }
-  .sub { opacity:.8; margin-bottom:16px }
-  #wrap { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; align-items:flex-start; padding: 0 16px 32px;}
-  #board {
-    display:grid; grid-template-columns: repeat(8, 56px); grid-template-rows: repeat(8, 56px);
-    gap:4px; background: #06384a; padding:10px; border-radius:16px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  main {
+    width:min(1040px, calc(100% - 32px));
+    margin:0 auto;
+    padding:34px 0 40px;
   }
-  .tile {
-    width:56px; height:56px; border-radius:12px; display:flex; align-items:center; justify-content:center;
-    font-size:30px; cursor:pointer; user-select:none;
-    background:#0b5a6f; transition: transform .08s, outline .08s, background .15s;
+  header {
+    display:flex;
+    justify-content:space-between;
+    gap:18px;
+    align-items:flex-end;
+    margin-bottom:22px;
   }
-  .tile:hover { transform: scale(1.04); }
-  .tile.selected { outline:3px solid var(--accent); background:#0d6b83;}
-  .tile.matched { animation: pop .25s ease;}
-  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.18)} 100%{transform:scale(1)} }
-  #side {
-    background: var(--panel); border-radius:16px; padding:16px 18px; min-width:220px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  h1 {
+    margin:0;
+    font-size:clamp(2rem, 7vw, 4.5rem);
+    line-height:.95;
+    letter-spacing:0;
   }
-  #side h2 { margin:8px 0 12px; font-size:1.1rem; color:#a7f3d0;}
-  .stat { margin:6px 0; }
-  button {
-    margin-top:12px; padding:10px 14px; border:0; border-radius:10px; cursor:pointer;
-    background:#2dd4bf; color:#04333a; font-weight:700; font-size:14px;
+  .tagline {
+    max-width:430px;
+    margin:0;
+    color:var(--muted);
+    line-height:1.5;
   }
-  button:hover { filter:brightness(1.08) }
-  .legend { font-size:13px; opacity:.9; line-height:1.7 }
-  footer { opacity:.6; font-size:12px; margin: 8px 0 24px;}
+  .games {
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:18px;
+  }
+  .game {
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:24px;
+    padding:24px;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:8px;
+    background:linear-gradient(145deg, rgba(8,47,63,.94), rgba(10,64,81,.82));
+    box-shadow:0 18px 45px rgba(0,0,0,.28);
+    text-decoration:none;
+    color:inherit;
+  }
+  .game:hover, .game:focus-visible {
+    outline:3px solid rgba(34,211,238,.8);
+    outline-offset:3px;
+  }
+  .scene {
+    min-height:150px;
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+    align-content:center;
+  }
+  .piece {
+    aspect-ratio:1;
+    display:grid;
+    place-items:center;
+    border-radius:8px;
+    background:#0b5a6f;
+    font-size:clamp(1.7rem, 5vw, 3.4rem);
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.16);
+  }
+  .pulse {
+    background:#081b31;
+    animation:pulse 1.15s ease-in-out infinite alternate;
+  }
+  .pulse:nth-child(2n) { animation-delay:.18s; }
+  .pulse:nth-child(3n) { animation-delay:.32s; }
+  @keyframes pulse {
+    from { transform:translateY(0) scale(.96); box-shadow:0 0 12px rgba(34,211,238,.2); }
+    to { transform:translateY(-5px) scale(1.04); box-shadow:0 0 28px rgba(250,204,21,.34); }
+  }
+  h2 {
+    margin:0 0 8px;
+    font-size:1.45rem;
+    letter-spacing:0;
+  }
+  .game p {
+    margin:0;
+    color:var(--muted);
+    line-height:1.45;
+  }
+  .play {
+    display:inline-flex;
+    align-items:center;
+    width:max-content;
+    min-height:42px;
+    padding:0 15px;
+    border-radius:8px;
+    background:var(--accent);
+    color:#03202b;
+    font-weight:800;
+  }
+  footer {
+    margin-top:22px;
+    color:#8fc9c4;
+    font-size:.9rem;
+  }
+  footer a { color:#baf7ff; }
+  @media (max-width:760px) {
+    header { display:block; }
+    .tagline { margin-top:12px; }
+    .games { grid-template-columns:1fr; }
+    .game { min-height:310px; padding:18px; }
+  }
 </style>
 </head>
 <body>
-<h1>🦀 Crabby Puzzle</h1>
-<div class="sub">Swap ocean friends to match 3+ — mermaids, oysters, tiger fish, crabs, lobsters!</div>
-<div id="wrap">
-  <div id="board"></div>
-  <div id="side">
-    <h2>Scoreboard</h2>
-    <div class="stat">Score: <b id="score">0</b></div>
-    <div class="stat">Moves: <b id="moves">0</b></div>
-    <div class="stat">Matches: <b id="matches">0</b></div>
-    <button id="newGame">New Game</button>
-    <h2 style="margin-top:18px">Critters</h2>
-    <div class="legend" id="legend"></div>
-  </div>
-</div>
-<footer>Built with ❤️ — github.com/DaCameraGirl/CrabbyPuzzle</footer>
+<main>
+  <header>
+    <div>
+      <h1>Crabby Puzzle Arcade</h1>
+    </div>
+    <p class="tagline">One GitHub Pages site for both ocean games. Pick a game and play from the same main link.</p>
+  </header>
 
-<script>
-const PIECES = [
-  { id:'mermaid', emoji:'🧜‍♀️', name:'Mermaid' },
-  { id:'oyster',  emoji:'🦪',  name:'Oyster' },
-  { id:'tiger',   emoji:'🐯', name:'Tiger Fish' }, // closest we get in emoji, roar 🐟
-  { id:'crab',    emoji:'🦀',  name:'Crab' },
-  { id:'lobster', emoji:'🦞',  name:'Lobster' },
-  { id:'coral',   emoji:'🪸', name:'Coral' },
-];
-const SIZE = 8;
-let grid = [];
-let score = 0, moves = 0, matchCount = 0;
-let selected = null;
-let busy = false;
+  <section class="games" aria-label="Games">
+    <a class="game" href="match/">
+      <div class="scene" aria-hidden="true">
+        <span class="piece">🧜‍♀️</span><span class="piece">🦪</span><span class="piece">🐯</span><span class="piece">🦀</span>
+        <span class="piece">🦞</span><span class="piece">🪸</span><span class="piece">🦀</span><span class="piece">🦪</span>
+      </div>
+      <div>
+        <h2>Crabby Match</h2>
+        <p>Swap ocean critters and clear match-3 chains.</p>
+      </div>
+      <span class="play">Play Match</span>
+    </a>
 
-const boardEl = document.getElementById('board');
-const scoreEl = document.getElementById('score');
-const movesEl = document.getElementById('moves');
-const matchesEl = document.getElementById('matches');
+    <a class="game" href="puzzle/">
+      <div class="scene" aria-hidden="true">
+        <span class="piece pulse">🦀</span><span class="piece pulse">🦐</span><span class="piece pulse">⭐</span><span class="piece pulse">🪸</span>
+        <span class="piece pulse">🦔</span><span class="piece pulse">🌊</span><span class="piece pulse">🦀</span><span class="piece pulse">🦐</span>
+      </div>
+      <div>
+        <h2>Ocean Pulse Puzzle</h2>
+        <p>Slide bright reef pieces through four music-reactive puzzle levels.</p>
+      </div>
+      <span class="play">Play Puzzle</span>
+    </a>
+  </section>
 
-document.getElementById('legend').innerHTML =
-  PIECES.map(p => `${p.emoji} ${p.name}`).join('<br>');
-
-function randPiece(exclude=[]) {
-  let pool = PIECES.filter(p => !exclude.includes(p.id));
-  return pool[Math.floor(Math.random()*pool.length)];
-}
-
-function initGrid() {
-  grid = Array.from({length: SIZE}, () => Array(SIZE).fill(null));
-  for (let r=0;r<SIZE;r++) {
-    for (let c=0;c<SIZE;c++) {
-      let avoid = [];
-      if (c>=2 && grid[r][c-1].id === grid[r][c-2].id) avoid.push(grid[r][c-1].id);
-      if (r>=2 && grid[r-1][c].id === grid[r-2][c].id) avoid.push(grid[r-1][c].id);
-      grid[r][c] = randPiece(avoid);
-    }
-  }
-}
-
-function render() {
-  boardEl.innerHTML = '';
-  for (let r=0;r<SIZE;r++){
-    for (let c=0;c<SIZE;c++){
-      const piece = grid[r][c];
-      if (!piece) continue;
-      const div = document.createElement('div');
-      div.className = 'tile' + (selected && selected.r===r && selected.c===c ? ' selected' : '');
-      div.textContent = piece.emoji;
-      div.title = piece.name;
-      div.onclick = () => onTileClick(r,c);
-      boardEl.appendChild(div);
-    }
-  }
-  scoreEl.textContent = score;
-  movesEl.textContent = moves;
-  matchesEl.textContent = matchCount;
-}
-
-function onTileClick(r,c) {
-  if (busy) return;
-  if (!selected) { selected = {r,c}; render(); return; }
-  const sr = selected.r, sc = selected.c;
-  const dist = Math.abs(sr-r) + Math.abs(sc-c);
-  if (dist === 1) {
-    trySwap(sr,sc,r,c);
-  } else {
-    selected = {r,c};
-    render();
-  }
-}
-
-async function trySwap(r1,c1,r2,c2) {
-  busy = true;
-  swap(r1,c1,r2,c2); render();
-  await sleep(120);
-  let found = findMatches();
-  if (found.length === 0) {
-    swap(r1,c1,r2,c2); render(); // swap back
-    selected = null; busy = false; return;
-  }
-  moves++; selected = null;
-  await resolveMatches();
-  busy = false;
-}
-
-function swap(r1,c1,r2,c2){
-  const t = grid[r1][c1]; grid[r1][c1] = grid[r2][c2]; grid[r2][c2] = t;
-}
-
-function findMatches() {
-  const matched = Array.from({length: SIZE}, ()=> Array(SIZE).fill(false));
-  // horizontal
-  for (let r=0;r<SIZE;r++){
-    let run = 1;
-    for (let c=1;c<SIZE;c++){
-      if (grid[r][c] && grid[r][c-1] && grid[r][c].id === grid[r][c-1].id) run++;
-      else { if (run>=3) for(let k=c-run;k<c;k++) matched[r][k]=true; run=1; }
-    }
-    if (run>=3) for(let k=SIZE-run;k<SIZE;k++) matched[r][k]=true;
-  }
-  // vertical
-  for (let c=0;c<SIZE;c++){
-    let run = 1;
-    for (let r=1;r<SIZE;r++){
-      if (grid[r][c] && grid[r-1][c] && grid[r][c].id === grid[r-1][c].id) run++;
-      else { if (run>=3) for(let k=r-run;k<r;k++) matched[k][c]=true; run=1; }
-    }
-    if (run>=3) for(let k=SIZE-run;k<SIZE;k++) matched[k][c]=true;
-  }
-  const list = [];
-  for (let r=0;r<SIZE;r++) for (let c=0;c<SIZE;c++) if (matched[r][c]) list.push({r,c});
-  return list;
-}
-
-async function resolveMatches() {
-  while (true) {
-    const found = findMatches();
-    if (!found.length) break;
-    matchCount++;
-    score += found.length * 10;
-    // flash
-    found.forEach(({r,c}) => {
-      const idx = r*SIZE + c;
-      const el = boardEl.children[idx];
-      if (el) el.classList.add('matched');
-    });
-    await sleep(180);
-    // remove
-    found.forEach(({r,c}) => grid[r][c] = null);
-    render();
-    await sleep(80);
-    // gravity
-    for (let c=0;c<SIZE;c++){
-      let write = SIZE-1;
-      for (let r=SIZE-1;r>=0;r--){
-        if (grid[r][c]) { grid[write][c] = grid[r][c]; write--; }
-      }
-      for (let r=write;r>=0;r--) grid[r][c] = randPiece();
-    }
-    render();
-    await sleep(140);
-  }
-  render();
-}
-
-function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
-
-function newGame(){
-  score = 0; moves = 0; matchCount = 0; selected = null;
-  initGrid(); render();
-}
-
-document.getElementById('newGame').onclick = newGame;
-newGame();
-</script>
+  <footer>
+    GitHub Pages: <a href="https://dacameragirl.github.io/CrabbyPuzzle/">dacameragirl.github.io/CrabbyPuzzle/</a>
+  </footer>
+</main>
 </body>
 </html>

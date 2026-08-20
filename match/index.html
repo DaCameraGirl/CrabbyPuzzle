@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crabby Match</title>
+<style>
+  :root { --bg:#042738; --panel:#0b4a5c; --accent:#2dd4bf; }
+  body {
+    margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif;
+    background: linear-gradient(180deg,#013a4a 0%, #042738 60%, #021824 100%);
+    color:#dff6f3; display:flex; flex-direction:column; align-items:center; min-height:100vh;
+  }
+  h1 { margin: 24px 0 8px; font-size: 2rem; }
+  .sub { opacity:.8; margin-bottom:16px }
+  #wrap { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; align-items:flex-start; padding: 0 16px 32px;}
+  #board {
+    display:grid; grid-template-columns: repeat(8, 56px); grid-template-rows: repeat(8, 56px);
+    gap:4px; background: #06384a; padding:10px; border-radius:16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  }
+  .tile {
+    width:56px; height:56px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:30px; cursor:pointer; user-select:none;
+    background:#0b5a6f; transition: transform .08s, outline .08s, background .15s;
+  }
+  .tile:hover { transform: scale(1.04); }
+  .tile.selected { outline:3px solid var(--accent); background:#0d6b83;}
+  .tile.matched { animation: pop .25s ease;}
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.18)} 100%{transform:scale(1)} }
+  #side {
+    background: var(--panel); border-radius:16px; padding:16px 18px; min-width:220px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  #side h2 { margin:8px 0 12px; font-size:1.1rem; color:#a7f3d0;}
+  .stat { margin:6px 0; }
+  button {
+    margin-top:12px; padding:10px 14px; border:0; border-radius:10px; cursor:pointer;
+    background:#2dd4bf; color:#04333a; font-weight:700; font-size:14px;
+  }
+  button:hover { filter:brightness(1.08) }
+  .legend { font-size:13px; opacity:.9; line-height:1.7 }
+  footer { opacity:.6; font-size:12px; margin: 8px 0 24px;}
+</style>
+</head>
+<body>
+<h1>🦀 Crabby Match</h1>
+<div class="sub">Swap ocean friends to match 3+ — mermaids, oysters, tiger fish, crabs, lobsters!</div>
+<div id="wrap">
+  <div id="board"></div>
+  <div id="side">
+    <h2>Scoreboard</h2>
+    <div class="stat">Score: <b id="score">0</b></div>
+    <div class="stat">Moves: <b id="moves">0</b></div>
+    <div class="stat">Matches: <b id="matches">0</b></div>
+    <button id="newGame">New Game</button>
+    <h2 style="margin-top:18px">Critters</h2>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+<footer><a href="../" style="color:#a7f3d0">← Back to Arcade</a> · github.com/DaCameraGirl/CrabbyPuzzle</footer>
+
+<script>
+const PIECES = [
+  { id:'mermaid', emoji:'🧜‍♀️', name:'Mermaid' },
+  { id:'oyster',  emoji:'🦪',  name:'Oyster' },
+  { id:'tiger',   emoji:'🐯', name:'Tiger Fish' }, // closest we get in emoji, roar 🐟
+  { id:'crab',    emoji:'🦀',  name:'Crab' },
+  { id:'lobster', emoji:'🦞',  name:'Lobster' },
+  { id:'coral',   emoji:'🪸', name:'Coral' },
+];
+const SIZE = 8;
+let grid = [];
+let score = 0, moves = 0, matchCount = 0;
+let selected = null;
+let busy = false;
+
+const boardEl = document.getElementById('board');
+const scoreEl = document.getElementById('score');
+const movesEl = document.getElementById('moves');
+const matchesEl = document.getElementById('matches');
+
+document.getElementById('legend').innerHTML =
+  PIECES.map(p => `${p.emoji} ${p.name}`).join('<br>');
+
+function randPiece(exclude=[]) {
+  let pool = PIECES.filter(p => !exclude.includes(p.id));
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function initGrid() {
+  grid = Array.from({length: SIZE}, () => Array(SIZE).fill(null));
+  for (let r=0;r<SIZE;r++) {
+    for (let c=0;c<SIZE;c++) {
+      let avoid = [];
+      if (c>=2 && grid[r][c-1].id === grid[r][c-2].id) avoid.push(grid[r][c-1].id);
+      if (r>=2 && grid[r-1][c].id === grid[r-2][c].id) avoid.push(grid[r-1][c].id);
+      grid[r][c] = randPiece(avoid);
+    }
+  }
+}
+
+function render() {
+  boardEl.innerHTML = '';
+  for (let r=0;r<SIZE;r++){
+    for (let c=0;c<SIZE;c++){
+      const piece = grid[r][c];
+      if (!piece) continue;
+      const div = document.createElement('div');
+      div.className = 'tile' + (selected && selected.r===r && selected.c===c ? ' selected' : '');
+      div.textContent = piece.emoji;
+      div.title = piece.name;
+      div.onclick = () => onTileClick(r,c);
+      boardEl.appendChild(div);
+    }
+  }
+  scoreEl.textContent = score;
+  movesEl.textContent = moves;
+  matchesEl.textContent = matchCount;
+}
+
+function onTileClick(r,c) {
+  if (busy) return;
+  if (!selected) { selected = {r,c}; render(); return; }
+  const sr = selected.r, sc = selected.c;
+  const dist = Math.abs(sr-r) + Math.abs(sc-c);
+  if (dist === 1) {
+    trySwap(sr,sc,r,c);
+  } else {
+    selected = {r,c};
+    render();
+  }
+}
+
+async function trySwap(r1,c1,r2,c2) {
+  busy = true;
+  swap(r1,c1,r2,c2); render();
+  await sleep(120);
+  let found = findMatches();
+  if (found.length === 0) {
+    swap(r1,c1,r2,c2); render(); // swap back
+    selected = null; busy = false; return;
+  }
+  moves++; selected = null;
+  await resolveMatches();
+  busy = false;
+}
+
+function swap(r1,c1,r2,c2){
+  const t = grid[r1][c1]; grid[r1][c1] = grid[r2][c2]; grid[r2][c2] = t;
+}
+
+function findMatches() {
+  const matched = Array.from({length: SIZE}, ()=> Array(SIZE).fill(false));
+  // horizontal
+  for (let r=0;r<SIZE;r++){
+    let run = 1;
+    for (let c=1;c<SIZE;c++){
+      if (grid[r][c] && grid[r][c-1] && grid[r][c].id === grid[r][c-1].id) run++;
+      else { if (run>=3) for(let k=c-run;k<c;k++) matched[r][k]=true; run=1; }
+    }
+    if (run>=3) for(let k=SIZE-run;k<SIZE;k++) matched[r][k]=true;
+  }
+  // vertical
+  for (let c=0;c<SIZE;c++){
+    let run = 1;
+    for (let r=1;r<SIZE;r++){
+      if (grid[r][c] && grid[r-1][c] && grid[r][c].id === grid[r-1][c].id) run++;
+      else { if (run>=3) for(let k=r-run;k<r;k++) matched[k][c]=true; run=1; }
+    }
+    if (run>=3) for(let k=SIZE-run;k<SIZE;k++) matched[k][c]=true;
+  }
+  const list = [];
+  for (let r=0;r<SIZE;r++) for (let c=0;c<SIZE;c++) if (matched[r][c]) list.push({r,c});
+  return list;
+}
+
+async function resolveMatches() {
+  while (true) {
+    const found = findMatches();
+    if (!found.length) break;
+    matchCount++;
+    score += found.length * 10;
+    // flash
+    found.forEach(({r,c}) => {
+      const idx = r*SIZE + c;
+      const el = boardEl.children[idx];
+      if (el) el.classList.add('matched');
+    });
+    await sleep(180);
+    // remove
+    found.forEach(({r,c}) => grid[r][c] = null);
+    render();
+    await sleep(80);
+    // gravity
+    for (let c=0;c<SIZE;c++){
+      let write = SIZE-1;
+      for (let r=SIZE-1;r>=0;r--){
+        if (grid[r][c]) { grid[write][c] = grid[r][c]; write--; }
+      }
+      for (let r=write;r>=0;r--) grid[r][c] = randPiece();
+    }
+    render();
+    await sleep(140);
+  }
+  render();
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function newGame(){
+  score = 0; moves = 0; matchCount = 0; selected = null;
+  initGrid(); render();
+}
+
+document.getElementById('newGame').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

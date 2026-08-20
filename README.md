@@ -1,19 +1,19 @@
-# CrabbyPuzzle 🦀🧜‍♀️
+# Crabby Puzzle Arcade 🦀🧜‍♀️
 
-Ocean-themed match-3 puzzle game!
+Ocean-themed GitHub Pages arcade with two games:
 
-Match 3+ ocean critters:
-- 🧜‍♀️ Mermaid
-- 🦪 Oyster
-- 🐯 Tiger Fish
-- 🦀 Crab
-- 🦞 Lobster
-- 🪸 Coral
+- `index.html` - arcade hub
+- `match/index.html` - Crabby Match, a match-3 ocean critter game
+- `puzzle/index.html` - Ocean Pulse Puzzle, a music-reactive sliding puzzle
 
 ## Play
 
-Open `index.html` in your browser, or play via GitHub Pages once enabled.
+Open the GitHub Pages site:
+
+https://dacameragirl.github.io/CrabbyPuzzle/
+
+The hub links to both games from one main URL.
 
 ## Dev
 
-Pure HTML/CSS/JS, no build step. Just edit `index.html`.
+Pure HTML/CSS/JS, no build step.
