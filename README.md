@@ -1,4 +1,4 @@
-# ClawsPuzzle 🦀🧜‍♀️
+# CrabbyPuzzle 🦀🧜‍♀️
 
 Ocean-themed match-3 puzzle game!
 
