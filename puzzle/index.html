@@ -13,7 +13,7 @@
   }
   h1{margin:24px 0 4px;font-weight:800;letter-spacing:.5px}
   h1 span{color:var(--accent)}
-  .sub{opacity:.8;margin-bottom:16px}
+  .sub{opacity:.8;margin:0 16px 16px;text-align:center}
   #hud{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
   .pill{background:#0c203a;border:1px solid #14385f;border-radius:999px;padding:6px 14px;font-size:14px}
   button{
@@ -22,22 +22,33 @@
   }
   button:hover{background:#10355c}
   button.primary{background:#00bfa6;color:#00231d;border-color:#00ffd5}
-  #boardWrap{position:relative;margin:12px}
+  #gameArea{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin:12px}
+  #boardWrap{position:relative}
   canvas{background:#001428;border-radius:18px;box-shadow:0 12px 40px #0008, 0 0 80px #00ffd522; display:block; touch-action:none}
+  #board{width:min(640px, calc(100vw - 24px));height:auto}
+  #targetPanel{
+    width:190px;background:#071d32;border:1px solid #164165;border-radius:12px;
+    padding:12px;box-shadow:0 10px 28px #0006
+  }
+  #targetPanel h2{font-size:16px;margin:0 0 10px;color:#b9fff6}
+  #targetCanvas{width:100%;height:auto;border-radius:10px;box-shadow:none}
+  #status{font-size:13px;line-height:1.45;color:#cffff7;margin-top:10px;min-height:56px}
   #levelBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
   #levelBtns button.active{outline:2px solid var(--accent)}
   #footer{opacity:.7;font-size:12px;margin:18px}
   #musicToggle{position:fixed;right:14px;top:14px}
+  @media (max-width:860px){#targetPanel{width:min(640px, calc(100vw - 24px))}}
 </style>
 </head>
 <body>
 <h1>Ocean <span>Pulse</span> Puzzle</h1>
-<div class="sub">crabs • mantis shrimp • sea urchins • bright pieces • music-reactive</div>
+<div class="sub">Swap tiles until the big board matches the target picture.</div>
 
 <div id="hud">
   <div class="pill">Level: <b id="levelN">1</b>/4</div>
   <div class="pill">Moves: <b id="moves">0</b></div>
   <div class="pill">Time: <b id="time">0.0</b>s</div>
+  <div class="pill">Correct: <b id="correct">0</b></div>
   <div class="pill">Beat: <b id="beat">–</b></div>
 </div>
 
@@ -48,23 +59,32 @@
   <button data-lv="3">4 · Abyss Pulse</button>
 </div>
 
-<div id="boardWrap">
-  <canvas id="board" width="640" height="640"></canvas>
+<div id="gameArea">
+  <div id="boardWrap">
+    <canvas id="board" width="640" height="640"></canvas>
+  </div>
+  <aside id="targetPanel" aria-label="Puzzle target">
+    <h2>Target Picture</h2>
+    <canvas id="targetCanvas" width="220" height="220"></canvas>
+    <div id="status">Shuffle the pieces, then swap them back into place.</div>
+  </aside>
 </div>
 
 <div>
   <button id="shuffleBtn" class="primary">Shuffle</button>
-  <button id="solveBtn">Preview</button>
+  <button id="solveBtn">Hold Preview</button>
   <button id="hintBtn">Hint</button>
 </div>
 
 <button id="musicToggle">♪ Music: Off</button>
 
-<div id="footer">Drag pieces to swap. Solve the ocean mosaic. Music mode pulses the pieces to the beat.<br><br><a href="../" style="color:#7ef">← Back to Arcade</a> · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle" style="color:#7ef">GitHub</a></div>
+<div id="footer">Each tile is labeled with the row and column where it belongs. Drag one tile onto another to swap them.<br><br><a href="../" style="color:#7ef">← Back to Arcade</a> · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle" style="color:#7ef">GitHub</a></div>
 
 <script>
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
+const targetCanvas = document.getElementById('targetCanvas');
+const targetCtx = targetCanvas.getContext('2d');
 const LEVELS = [
   {n:3, name:'Tidepool', bpm:96},
   {n:4, name:'Reef Rave', bpm:118},
@@ -77,6 +97,9 @@ let tiles = [];
 let dragTile = null, hoverTile = null;
 let moves = 0, startT = 0, timerId = null;
 let solvedPattern = null;
+let previewing = false;
+let lastHint = null;
+let solved = false;
 
 // --- Audio ---
 let audioCtx, musicOn=false, beatStep=0, beatTimer=0;
@@ -194,14 +217,18 @@ function star(x,cx,cy,spikes,outerR,innerR){ let rot=Math.PI/2*3, step=Math.PI/s
 function buildLevel(lv){
   level = lv; grid = LEVELS[lv].n;
   solvedPattern = makeSolvedCanvas(grid);
+  targetCtx.clearRect(0,0,targetCanvas.width,targetCanvas.height);
+  targetCtx.drawImage(solvedPattern,0,0,targetCanvas.width,targetCanvas.height);
   tiles = [];
   for(let r=0;r<grid;r++) for(let c=0;c<grid;c++){
     tiles.push({r,c, sr:r, sc:c});
   }
-  moves=0; startT=performance.now();
+  moves=0; startT=performance.now(); solved=false; lastHint=null;
   document.getElementById('levelN').textContent = lv+1;
   document.getElementById('moves').textContent = '0';
+  document.getElementById('correct').textContent = '0';
   shuffleTiles(120);
+  updateStatus();
   tick();
 }
 function shuffleTiles(n){
@@ -210,11 +237,13 @@ function shuffleTiles(n){
     const b = Math.floor(Math.random()*tiles.length);
     swapTiles(tiles[a], tiles[b], true);
   }
+  if(tiles.every(t=>t.r===t.sr && t.c===t.sc)) swapTiles(tiles[0], tiles[1], true);
 }
 function swapTiles(a,b, silent=false){
   const tr=a.r, tc=a.c; a.r=b.r; a.c=b.c; b.r=tr; b.c=tc;
-  if(!silent){ moves++; document.getElementById('moves').textContent = moves;
+  if(!silent){ moves++; lastHint=null; document.getElementById('moves').textContent = moves;
     if(audioCtx&&musicOn) playTone(440+Math.random()*200, audioCtx.currentTime, 0.09,'sawtooth',0.08);
+    updateStatus();
     checkWin();
   }
 }
@@ -226,11 +255,22 @@ function tileAt(px,py){
 function checkWin(){
   const won = tiles.every(t=> t.r===t.sr && t.c===t.sc );
   if(won){
+    solved = true;
+    updateStatus('Solved. Loading the next level...');
     if(audioCtx&&musicOn){
       [523,659,784,1046].forEach((f,i)=>playTone(f, audioCtx.currentTime+i*0.09,0.14,'triangle',0.14));
     }
     setTimeout(()=>{ if(level<LEVELS.length-1){ buildLevel(level+1); } else { alert('🎉 You solved all 4 ocean levels!'); } }, 250);
   }
+}
+function countCorrect(){
+  return tiles.filter(t=>t.r===t.sr && t.c===t.sc).length;
+}
+function updateStatus(message){
+  const correct = countCorrect();
+  document.getElementById('correct').textContent = `${correct}/${tiles.length}`;
+  const status = document.getElementById('status');
+  status.textContent = message || `${correct} of ${tiles.length} tiles are in the right place. Match the big board to the target picture.`;
 }
 
 // --- Render ---
@@ -239,6 +279,16 @@ function render(){
   const S = canvas.width, cell=S/grid;
   ctx.clearRect(0,0,S,S);
   pulse += 0.055;
+  if(previewing){
+    ctx.drawImage(solvedPattern,0,0,S,S);
+    ctx.fillStyle='rgba(0,20,40,.68)';
+    ctx.fillRect(0,S-52,S,52);
+    ctx.fillStyle='#cffff7';
+    ctx.font='bold 22px system-ui';
+    ctx.fillText('Target preview', 20, S-20);
+    requestAnimationFrame(render);
+    return;
+  }
   const beatPulse = musicOn ? 1 + 0.07*Math.sin(pulse* (LEVELS[level].bpm/60)) : 1;
   tiles.forEach(t=>{
     const sx = t.sc * cell, sy = t.sr * cell;
@@ -258,6 +308,22 @@ function render(){
     ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fillRect(dx+4, dy+4, 36,18);
     ctx.fillStyle='#cffff7'; ctx.font='12px system-ui'; ctx.fillText(`${t.sr+1},${t.sc+1}`, dx+8, dy+17);
   });
+  if(lastHint){
+    const fromX = lastHint.tile.c*cell, fromY = lastHint.tile.r*cell;
+    const toX = lastHint.targetC*cell, toY = lastHint.targetR*cell;
+    ctx.fillStyle='rgba(255,214,0,.18)';
+    ctx.fillRect(fromX+3,fromY+3,cell-6,cell-6);
+    ctx.strokeStyle='#ffd600'; ctx.lineWidth=5; ctx.strokeRect(fromX+4,fromY+4,cell-8,cell-8);
+    ctx.fillStyle='rgba(255,77,166,.18)';
+    ctx.fillRect(toX+8,toY+8,cell-16,cell-16);
+    ctx.strokeStyle='#ff4da6'; ctx.lineWidth=5; ctx.strokeRect(toX+10,toY+10,cell-20,cell-20);
+    ctx.beginPath();
+    ctx.moveTo(fromX+cell/2, fromY+cell/2);
+    ctx.lineTo(toX+cell/2, toY+cell/2);
+    ctx.strokeStyle='rgba(255,255,255,.82)';
+    ctx.lineWidth=3;
+    ctx.stroke();
+  }
   // hover highlight
   if(hoverTile){ const dx=hoverTile.c*cell, dy=hoverTile.r*cell;
     ctx.strokeStyle='#ffd600'; ctx.lineWidth=3; ctx.strokeRect(dx+2,dy+2,cell-4,cell-4);}
@@ -283,7 +349,7 @@ canvas.addEventListener('pointerup', e=>{
   const x = (e.clientX-rect.left) * canvas.width / rect.width;
   const y = (e.clientY-rect.top) * canvas.height / rect.height;
   const target = tileAt(x,y);
-  if(dragTile && target && target!==dragTile) swapTiles(dragTile,target);
+  if(dragTile && target && target!==dragTile && !solved) swapTiles(dragTile,target);
   dragTile=null;
 });
 
@@ -296,13 +362,15 @@ function tick(){
 
 // UI buttons
 document.getElementById('shuffleBtn').onclick = ()=> buildLevel(level);
-document.getElementById('solveBtn').onmousedown = ()=>{
-  const S=canvas.width; ctx.globalAlpha=0.92; ctx.drawImage(solvedPattern,0,0,S,S); ctx.globalAlpha=1;
-};
-document.getElementById('solveBtn').onmouseup = document.getElementById('solveBtn').onmouseleave = ()=>{};
+document.getElementById('solveBtn').onpointerdown = ()=>{ previewing = true; };
+document.getElementById('solveBtn').onpointerup = document.getElementById('solveBtn').onpointerleave = ()=>{ previewing = false; };
 document.getElementById('hintBtn').onclick = ()=>{
   const wrong = tiles.find(t=> t.r!==t.sr || t.c!==t.sc);
-  if(wrong){ hoverTile = wrong; setTimeout(()=>hoverTile=null, 900); }
+  if(wrong){
+    lastHint = {tile: wrong, targetR: wrong.sr, targetC: wrong.sc};
+    updateStatus(`Hint: move tile ${wrong.sr+1},${wrong.sc+1} to row ${wrong.sr+1}, column ${wrong.sc+1}.`);
+    setTimeout(()=>{ lastHint=null; updateStatus(); }, 2200);
+  }
 };
 document.getElementById('musicToggle').onclick = ()=>{
   if(!musicOn){ startMusic(); } else { stopMusic(); clearTimeout(beatTimer); document.getElementById('beat').textContent='–'; }
