@@ -26,8 +26,7 @@
   canvas{background:#001428;border-radius:18px;box-shadow:0 12px 40px #0008, 0 0 80px #00ffd522; display:block; touch-action:none}
   #levelBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
   #levelBtns button.active{outline:2px solid var(--accent)}
-  #footer{opacity:.7;font-size:12px;margin:18px;text-align:center}
-  #footer a{color:#7ef}
+  #footer{opacity:.7;font-size:12px;margin:18px}
   #musicToggle{position:fixed;right:14px;top:14px}
 </style>
 </head>
@@ -61,7 +60,7 @@
 
 <button id="musicToggle">♪ Music: Off</button>
 
-<div id="footer">Drag pieces to swap. Solve the ocean mosaic. Music mode pulses the pieces to the beat.<br><br><a href="../">← Back to Arcade</a> · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle">GitHub</a></div>
+<div id="footer">Drag pieces to swap. Solve the ocean mosaic. Music mode pulses the pieces to the beat.<br><br><a href="../" style="color:#7ef">← Back to Arcade</a> · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle" style="color:#7ef">GitHub</a></div>
 
 <script>
 const canvas = document.getElementById('board');
@@ -97,5 +96,223 @@ function playTone(freq, t0, dur, type='sine', gain=0.12){
 }
 function startMusic(){
   initAudio(); musicOn = true;
-  document.getElementById('musicToggle').textContent = '♪ Mu
-...(truncated)...
+  document.getElementById('musicToggle').textContent = '♪ Music: On';
+  beatStep = 0;
+  scheduleBeat();
+}
+function stopMusic(){
+  musicOn = false;
+  document.getElementById('musicToggle').textContent = '♪ Music: Off';
+}
+function scheduleBeat(){
+  if(!musicOn) return;
+  const bpm = LEVELS[level].bpm;
+  const spb = 60/bpm;
+  const now = audioCtx.currentTime;
+  const next = now + 0.02;
+  const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+  const b = beatStep % 16;
+  if(b%4===0) playTone(scale[(beatStep/4|0)%scale.length], next, 0.18, 'triangle', 0.16);
+  if(b%2===0) playTone(130.81, next, 0.06, 'square', 0.07);
+  document.getElementById('beat').textContent = (b+1)+'/16';
+  beatStep++;
+  beatTimer = setTimeout(scheduleBeat, spb*1000);
+}
+
+// --- Puzzle art generator ---
+function makeSolvedCanvas(n){
+  const S = 640;
+  const c = document.createElement('canvas'); c.width=S; c.height=S;
+  const x = c.getContext('2d');
+  // ocean gradient
+  const grd = x.createLinearGradient(0,0,0,S);
+  grd.addColorStop(0,'#00e5ff'); grd.addColorStop(.5,'#0077ff'); grd.addColorStop(1,'#13004a');
+  x.fillStyle=grd; x.fillRect(0,0,S,S);
+  // bubbles
+  for(let i=0;i<80;i++){ x.beginPath(); x.arc(Math.random()*S,Math.random()*S, 2+Math.random()*5,0,Math.PI*2);
+    x.fillStyle = `rgba(255,255,255,${0.1+Math.random()*0.3})`; x.fill(); }
+  // draw critters distributed across grid
+  const cell = S/n;
+  const critters = ['crab','mantis','urchin','seastar'];
+  for(let r=0;r<n;r++) for(let col=0;col<n;col++){
+    const cx = col*cell + cell/2, cy = r*cell + cell/2;
+    const pick = critters[(r*n+col)%critters.length];
+    drawCritter(x, cx, cy, cell*0.38, pick, r*37+col*53);
+  }
+  // grid shimmer
+  x.strokeStyle='rgba(255,255,255,.16)'; x.lineWidth=2;
+  for(let i=1;i<n;i++){ x.beginPath(); x.moveTo(i*cell,0); x.lineTo(i*cell,S); x.stroke();
+    x.beginPath(); x.moveTo(0,i*cell); x.lineTo(S,i*cell); x.stroke(); }
+  return c;
+}
+function drawCritter(x, cx, cy, R, type, seed){
+  x.save(); x.translate(cx,cy);
+  const hue = (seed*53)%360;
+  if(type==='crab'){
+    x.fillStyle = `hsl(${20+hue%40},95%,58%)`;
+    x.beginPath(); x.ellipse(0,0,R*1.0,R*0.72,0,0,Math.PI*2); x.fill();
+    // eyes
+    x.fillStyle='#fff'; x.beginPath(); x.arc(-R*0.28,-R*0.55, R*0.18,0,Math.PI*2); x.arc(R*0.28,-R*0.55, R*0.18,0,Math.PI*2); x.fill();
+    x.fillStyle='#001428'; x.beginPath(); x.arc(-R*0.28,-R*0.55, R*0.08,0,Math.PI*2); x.arc(R*0.28,-R*0.55, R*0.08,0,Math.PI*2); x.fill();
+    // claws
+    x.fillStyle=`hsl(${20+hue%40},95%,58%)`;
+    x.beginPath(); x.arc(-R*1.05,-R*0.1,R*0.32,0,Math.PI*2); x.fill();
+    x.beginPath(); x.arc(R*1.05,-R*0.1,R*0.32,0,Math.PI*2); x.fill();
+  } else if(type==='mantis'){
+    // mantis shrimp - neon!
+    x.fillStyle = `hsl(${(hue+140)%360},100%,55%)`;
+    roundedRect(x, -R*0.45,-R*0.9, R*0.9, R*1.8, R*0.3); x.fill();
+    // bands
+    for(let i=0;i<4;i++){ x.fillStyle=`hsl(${(hue+40+i*30)%360},100%,60%)`;
+      roundedRect(x, -R*0.45, -R*0.9 + i*R*0.45, R*0.9, R*0.18, R*0.08); x.fill();
+    }
+    // eye stalks
+    x.fillStyle='#fff';
+    x.beginPath(); x.arc(-R*0.22,-R*1.05,R*0.17,0,Math.PI*2); x.arc(R*0.22,-R*1.05,R*0.17,0,Math.PI*2); x.fill();
+  } else if(type==='urchin'){
+    x.strokeStyle=`hsl(${(hue+260)%360},90%,60%)`; x.lineWidth=3;
+    for(let a=0;a<24;a++){ const ang=a*Math.PI*2/24; x.beginPath(); x.moveTo(0,0);
+      x.lineTo(Math.cos(ang)*R*1.05, Math.sin(ang)*R*1.05); x.stroke(); }
+    x.fillStyle='#1a0033'; x.beginPath(); x.arc(0,0,R*0.5,0,Math.PI*2); x.fill();
+  } else { // seastar
+    x.fillStyle=`hsl(${(hue+45)%360},100%,62%)`;
+    star(x,0,0,5,R*0.95,R*0.42); x.fill();
+    x.fillStyle='rgba(255,255,255,.35)'; x.beginPath(); x.arc(-R*0.18,-R*0.15,R*0.12,0,Math.PI*2); x.fill();
+  }
+  x.restore();
+}
+function roundedRect(x, rx,ry,w,h,r){ x.beginPath(); x.moveTo(rx+r,ry); x.arcTo(rx+w,ry,rx+w,ry+h,r);
+  x.arcTo(rx+w,ry+h,rx,ry+h,r); x.arcTo(rx,ry+h,rx,ry,r); x.arcTo(rx,ry,rx+w,ry,r); x.closePath();}
+function star(x,cx,cy,spikes,outerR,innerR){ let rot=Math.PI/2*3, step=Math.PI/spikes;
+  x.beginPath(); x.moveTo(cx,cy-outerR);
+  for(let i=0;i<spikes;i++){ x.lineTo(cx+Math.cos(rot)*outerR, cy+Math.sin(rot)*outerR); rot+=step;
+    x.lineTo(cx+Math.cos(rot)*innerR, cy+Math.sin(rot)*innerR); rot+=step; }
+  x.closePath();
+}
+
+// --- Puzzle logic ---
+function buildLevel(lv){
+  level = lv; grid = LEVELS[lv].n;
+  solvedPattern = makeSolvedCanvas(grid);
+  tiles = [];
+  for(let r=0;r<grid;r++) for(let c=0;c<grid;c++){
+    tiles.push({r,c, sr:r, sc:c});
+  }
+  moves=0; startT=performance.now();
+  document.getElementById('levelN').textContent = lv+1;
+  document.getElementById('moves').textContent = '0';
+  shuffleTiles(120);
+  tick();
+}
+function shuffleTiles(n){
+  for(let i=0;i<n;i++){
+    const a = Math.floor(Math.random()*tiles.length);
+    const b = Math.floor(Math.random()*tiles.length);
+    swapTiles(tiles[a], tiles[b], true);
+  }
+}
+function swapTiles(a,b, silent=false){
+  const tr=a.r, tc=a.c; a.r=b.r; a.c=b.c; b.r=tr; b.c=tc;
+  if(!silent){ moves++; document.getElementById('moves').textContent = moves;
+    if(audioCtx&&musicOn) playTone(440+Math.random()*200, audioCtx.currentTime, 0.09,'sawtooth',0.08);
+    checkWin();
+  }
+}
+function tileAt(px,py){
+  const S = canvas.width, cell=S/grid;
+  const c = Math.floor(px/cell), r=Math.floor(py/cell);
+  return tiles.find(t=>t.r===r && t.c===c) || null;
+}
+function checkWin(){
+  const won = tiles.every(t=> t.r===t.sr && t.c===t.sc );
+  if(won){
+    if(audioCtx&&musicOn){
+      [523,659,784,1046].forEach((f,i)=>playTone(f, audioCtx.currentTime+i*0.09,0.14,'triangle',0.14));
+    }
+    setTimeout(()=>{ if(level<LEVELS.length-1){ buildLevel(level+1); } else { alert('🎉 You solved all 4 ocean levels!'); } }, 250);
+  }
+}
+
+// --- Render ---
+let pulse = 0;
+function render(){
+  const S = canvas.width, cell=S/grid;
+  ctx.clearRect(0,0,S,S);
+  pulse += 0.055;
+  const beatPulse = musicOn ? 1 + 0.07*Math.sin(pulse* (LEVELS[level].bpm/60)) : 1;
+  tiles.forEach(t=>{
+    const sx = t.sc * cell, sy = t.sr * cell;
+    const dx = t.c * cell, dy = t.r * cell;
+    // glow
+    ctx.save();
+    ctx.shadowColor = '#00ffd5';
+    ctx.shadowBlur = musicOn ? 12 : 4;
+    // wavy pulse
+    const wob = musicOn ? Math.sin(pulse + t.r + t.c)*2 : 0;
+    ctx.drawImage(solvedPattern, sx,sy,cell,cell, dx+wob, dy, cell*beatPulse - (beatPulse-1)*cell, cell*beatPulse - (beatPulse-1)*cell);
+    ctx.restore();
+    // tile border
+    ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=2;
+    ctx.strokeRect(dx+1, dy+1, cell-2, cell-2);
+    // coord hint
+    ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fillRect(dx+4, dy+4, 36,18);
+    ctx.fillStyle='#cffff7'; ctx.font='12px system-ui'; ctx.fillText(`${t.sr+1},${t.sc+1}`, dx+8, dy+17);
+  });
+  // hover highlight
+  if(hoverTile){ const dx=hoverTile.c*cell, dy=hoverTile.r*cell;
+    ctx.strokeStyle='#ffd600'; ctx.lineWidth=3; ctx.strokeRect(dx+2,dy+2,cell-4,cell-4);}
+  requestAnimationFrame(render);
+}
+render();
+
+// --- input ---
+canvas.addEventListener('pointerdown', e=>{
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX-rect.left) * canvas.width / rect.width;
+  const y = (e.clientY-rect.top) * canvas.height / rect.height;
+  dragTile = tileAt(x,y);
+});
+canvas.addEventListener('pointermove', e=>{
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX-rect.left) * canvas.width / rect.width;
+  const y = (e.clientY-rect.top) * canvas.height / rect.height;
+  hoverTile = tileAt(x,y);
+});
+canvas.addEventListener('pointerup', e=>{
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX-rect.left) * canvas.width / rect.width;
+  const y = (e.clientY-rect.top) * canvas.height / rect.height;
+  const target = tileAt(x,y);
+  if(dragTile && target && target!==dragTile) swapTiles(dragTile,target);
+  dragTile=null;
+});
+
+function tick(){
+  if(timerId) cancelAnimationFrame(timerId);
+  function loop(){ document.getElementById('time').textContent = ((performance.now()-startT)/1000).toFixed(1);
+    timerId = requestAnimationFrame(loop); }
+  loop();
+}
+
+// UI buttons
+document.getElementById('shuffleBtn').onclick = ()=> buildLevel(level);
+document.getElementById('solveBtn').onmousedown = ()=>{
+  const S=canvas.width; ctx.globalAlpha=0.92; ctx.drawImage(solvedPattern,0,0,S,S); ctx.globalAlpha=1;
+};
+document.getElementById('solveBtn').onmouseup = document.getElementById('solveBtn').onmouseleave = ()=>{};
+document.getElementById('hintBtn').onclick = ()=>{
+  const wrong = tiles.find(t=> t.r!==t.sr || t.c!==t.sc);
+  if(wrong){ hoverTile = wrong; setTimeout(()=>hoverTile=null, 900); }
+};
+document.getElementById('musicToggle').onclick = ()=>{
+  if(!musicOn){ startMusic(); } else { stopMusic(); clearTimeout(beatTimer); document.getElementById('beat').textContent='–'; }
+};
+document.querySelectorAll('#levelBtns button').forEach(btn=>{
+  btn.onclick = ()=>{ document.querySelectorAll('#levelBtns button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); buildLevel(parseInt(btn.dataset.lv)); }
+});
+
+buildLevel(0);
+</script>
+</body>
+</html>
