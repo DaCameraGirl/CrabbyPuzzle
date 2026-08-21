@@ -7,23 +7,27 @@
 <style>
   :root { --bg:#041723; --panel:#0b2a3a; --text:#e8fffb; --muted:#9bc9c4; --accent:#22d3ee; --gold:#facc15; }
   *{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:linear-gradient(180deg,#07394a 0%,var(--bg) 70%)}
-  header{max-width:1160px;margin:0 auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  h1{margin:0;font-size:1.6rem} h1 span{color:var(--accent)}
+  header{max-width:1160px;margin:0 auto;padding:16px 16px 8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:1.5rem} h1 span{color:var(--accent)}
   .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  select,button{background:#0c2036;border:1px solid #1b5a7a;color:#cfffee;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;font:inherit;font-size:14px}
+  select,button{background:#0c2036;border:1px solid #1b5a7a;color:#cfffee;border-radius:10px;padding:7px 11px;font-weight:600;cursor:pointer;font:inherit;font-size:13px}
   button.primary{background:#00bfa6;color:#00231d;border-color:#00ffd5}
-  button.active{outline:2px solid var(--accent)}
-  .hud{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
-  .pill{background:#0b2034;border:1px solid #164862;border-radius:999px;padding:4px 10px}
-  #wrap{max-width:1160px;margin:0 auto;padding:8px 16px 28px}
-  #boardWrap{position:relative;width:100%;background:#061828;border:1px solid #143b52;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #0007}
-  canvas{display:block;width:100%;touch-action:none}
-  #puzzleCanvas{background:#001428}
-  #ghost{position:absolute;left:10px;top:10px;width:180px;border-radius:10px;border:1px solid #2a6d82;opacity:.72;display:none;pointer-events:none;background:#000}
-  #ghost.on{display:block}
-  footer{max-width:1160px;margin:8px auto 24px;padding:0 16px;color:#7fb8b3;font-size:12px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+  .pill{background:#0b2034;border:1px solid #164862;border-radius:999px;padding:3px 10px}
+  #wrap{max-width:1160px;margin:0 auto;padding:6px 16px 24px}
+  .playfield{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}
+  #boardBox{position:relative;background:#061828;border:1px solid #143b52;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #0007}
+  #board{display:block;width:100%;touch-action:none;background:#001428}
+  #side{display:flex;flex-direction:column;gap:12px}
+  .card{background:#081d2f;border:1px solid #143b52;border-radius:12px;padding:10px}
+  .card h3{margin:0 0 8px;font-size:13px;color:#9be7e0;font-weight:700}
+  #refImg{width:100%;border-radius:8px;display:block;background:#000}
+  #tray{height:420px;overflow:auto;background:#051421;border-radius:8px;border:1px solid #12354a;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+  .tray-piece{cursor:grab;border-radius:6px;box-shadow:0 2px 8px #0006;transition:transform .07s}
+  .tray-piece:active{cursor:grabbing;transform:scale(1.05)}
+  footer{max-width:1160px;margin:6px auto 20px;padding:0 16px;color:#7fb8b3;font-size:12px}
   a{color:#7ef}
-  @media(max-width:700px){ #ghost{width:120px} }
+  @media(max-width:900px){ .playfield{grid-template-columns:1fr} #tray{height:220px} }
 </style>
 </head>
 <body>
@@ -43,12 +47,9 @@
         <option value="12">12 (3×4)</option>
         <option value="24" selected>24 (4×6)</option>
         <option value="48">48 (6×8)</option>
-        <option value="80">80 (8×10)</option>
       </select>
     </label>
     <button id="shuffleBtn" class="primary">Shuffle</button>
-    <button id="ghostBtn">Preview</button>
-    <button id="edgesBtn">Edges only</button>
   </div>
   <div class="hud">
     <span class="pill">Placed: <b id="placedN">0</b>/<b id="totalN">0</b></span>
@@ -58,341 +59,221 @@
 </header>
 
 <div id="wrap">
-  <div id="boardWrap">
-    <canvas id="puzzleCanvas" width="1100" height="720"></canvas>
-    <canvas id="ghost" width="360" height="236"></canvas>
+  <div class="playfield">
+    <div id="boardBox">
+      <canvas id="board" width="900" height="600"></canvas>
+    </div>
+    <div id="side">
+      <div class="card">
+        <h3>Reference</h3>
+        <canvas id="refImg" width="276" height="184"></canvas>
+      </div>
+      <div class="card" style="flex:1">
+        <h3>Pieces</h3>
+        <div id="tray"></div>
+      </div>
+    </div>
   </div>
 </div>
 
-<footer><a href="../">← Back to Arcade</a> · Drag pieces to assemble. They snap when close. Ghost preview toggles with the Preview button. · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle">GitHub</a></footer>
+<footer><a href="../">← Back to Arcade</a> · Click a piece in the tray to pick it up, click the board to place. Pieces snap when close. · <a href="https://github.com/DaCameraGirl/CrabbyPuzzle">GitHub</a></footer>
 
 <script>
-const canvas = document.getElementById('puzzleCanvas');
-const ctx = canvas.getContext('2d');
-const ghostCanvas = document.getElementById('ghost');
-const gctx = ghostCanvas.getContext('2d');
+const board = document.getElementById('board');
+const bctx = board.getContext('2d');
+const refCanvas = document.getElementById('refImg');
+const rctx = refCanvas.getContext('2d');
+const trayEl = document.getElementById('tray');
 
 let cols=6, rows=4, pieceW, pieceH;
-let pieces=[], dragging=null, dragOffX=0, dragOffY=0;
+let pieces=[], placedCount=0;
 let startT=0, timer=null;
-let snapDist=22;
 let solvedImg=null;
-let showEdgesOnly=false;
+let holding=null;
 
 const SCENES = [
-  {name:'Crab Cove', bg:['#00c8ff','#0066cc','#001a44']},
-  {name:'Coral Reef', bg:['#21f5c8','#0a8fa6','#06203a']},
-  {name:'Deep Trench', bg:['#3a7bff','#1a1455','#050014']},
-  {name:'Turtle Lagoon', bg:['#5cefd1','#12806a','#052b2a']},
+  {name:'Crab Cove', bg:['#00b8f0','#0068cc','#001a44']},
+  {name:'Coral Reef', bg:['#1eecc6','#0a8fa6','#06203a']},
+  {name:'Deep Trench', bg:['#4a7dff','#1a1455','#050014']},
+  {name:'Turtle Lagoon', bg:['#3eecc8','#12806a','#052b2a']},
 ];
 let sceneIdx=0;
 
 function buildSolvedImage(w,h,scene){
   const c=document.createElement('canvas'); c.width=w; c.height=h;
   const x=c.getContext('2d');
-  // ocean gradient
   const grd=x.createLinearGradient(0,0,0,h);
   grd.addColorStop(0,scene.bg[0]); grd.addColorStop(.55,scene.bg[1]); grd.addColorStop(1,scene.bg[2]);
   x.fillStyle=grd; x.fillRect(0,0,w,h);
-  // light rays
-  x.globalAlpha=.07;
-  for(let i=0;i<7;i++){
-    x.save(); x.translate(w*(.15+.12*i), -40);
-    x.rotate((-.25+i*.08));
-    x.fillStyle='#ffffff';
-    x.beginPath(); x.moveTo(-30,0); x.lineTo(30,0); x.lineTo(120,h+80); x.lineTo(-120,h+80); x.closePath(); x.fill();
-    x.restore();
-  }
+  x.globalAlpha=.065;
+  for(let i=0;i<6;i++){ x.save(); x.translate(w*(.18+.12*i), -30); x.rotate((-.22+i*.07));
+    x.fillStyle='#fff'; x.beginPath(); x.moveTo(-26,0); x.lineTo(26,0); x.lineTo(108,h+60); x.lineTo(-108,h+60); x.closePath(); x.fill(); x.restore(); }
   x.globalAlpha=1;
-  // sand
   const sandY = h*0.78;
-  x.fillStyle='#d8b98a';
-  x.beginPath(); x.moveTo(0,sandY);
-  for(let ix=0;ix<=w;ix+=18){ x.lineTo(ix, sandY+Math.sin(ix*.045+sceneIdx)*7); }
+  x.fillStyle='#dcc198'; x.beginPath(); x.moveTo(0,sandY);
+  for(let ix=0;ix<=w;ix+=16){ x.lineTo(ix, sandY+Math.sin(ix*.05+sceneIdx)*5); }
   x.lineTo(w,h); x.lineTo(0,h); x.closePath(); x.fill();
-  // bubbles
-  for(let i=0;i<55;i++){
-    const bx=(i*137.5+sceneIdx*61)%w, by=(i*89.3)% (h*0.72), br=1.5+(i%5);
-    x.fillStyle='rgba(255,255,255,'+(0.15+ (i%3)*0.07)+')';
-    x.beginPath(); x.arc(bx,by,br,0,Math.PI*2); x.fill();
-  }
-  // corals
-  function coral(cx,cy,scale,hue){
-    x.save(); x.translate(cx,cy); x.scale(scale,scale);
-    for(let b=0;b<5;b++){
-      x.strokeStyle=`hsl(${hue+b*7},85%,${58-b*3}%)`; x.lineWidth=5;
-      x.beginPath(); x.moveTo(0,0);
-      x.quadraticCurveTo((b-2)*8, -22-b*4, (b-2)*16, -48-b*6); x.stroke();
-      x.fillStyle=`hsl(${hue+b*7},90%,65%)`;
-      x.beginPath(); x.arc((b-2)*16, -48-b*6, 8,0,Math.PI*2); x.fill();
-    }
-    x.restore();
-  }
-  coral(w*.16, sandY+6, 1.1, 12);
-  coral(w*.84, sandY+4, 1.25, 320);
-  coral(w*.50, sandY+10, .95, 195);
-  // sea stars
-  function star(sx,sy,rr,col){
-    x.save(); x.translate(sx,sy); x.rotate(.3);
-    x.fillStyle=col;
-    x.beginPath();
+  for(let i=0;i<44;i++){ const bx=(i*131.7+sceneIdx*59)%w, by=(i*83.1)% (h*0.72), br=1.4+(i%4);
+    x.fillStyle='rgba(255,255,255,'+(0.18+ (i%3)*0.07)+')'; x.beginPath(); x.arc(bx,by,br,0,Math.PI*2); x.fill(); }
+  function coral(cx,cy,scale,hue){ x.save(); x.translate(cx,cy); x.scale(scale,scale);
+    for(let b=0;b<5;b++){ x.strokeStyle=`hsl(${hue+b*7},85%,${58-b*3}%)`; x.lineWidth=4.5;
+      x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo((b-2)*7, -20-b*3, (b-2)*14, -44-b*5); x.stroke();
+      x.fillStyle=`hsl(${hue+b*7},90%,65%)`; x.beginPath(); x.arc((b-2)*14, -44-b*5, 7,0,Math.PI*2); x.fill(); } x.restore(); }
+  coral(w*.15, sandY+5, 1.0, 14); coral(w*.84, sandY+4, 1.15, 320); coral(w*.51, sandY+8, .9, 192);
+  function star(sx,sy,rr,col){ x.save(); x.translate(sx,sy); x.rotate(.28); x.fillStyle=col; x.beginPath();
     for(let k=0;k<5;k++){ const a=k*Math.PI*2/5 - Math.PI/2;
       x.lineTo(Math.cos(a)*rr, Math.sin(a)*rr);
-      const a2=a+Math.PI/5; x.lineTo(Math.cos(a2)*rr*.42, Math.sin(a2)*rr*.42);
-    } x.closePath(); x.fill();
-    x.restore();
-  }
-  star(w*.28, sandY+18, 26, '#ffcc33');
-  star(w*.71, sandY+14, 20, '#ff7a7a');
-  // main critter per scene
-  const cx=w*0.5, cy=h*0.46;
-  x.save(); x.translate(cx,cy);
-  if(sceneIdx===0){ // crab
-    x.fillStyle='#ff5a3a'; round(x,-70,-28,140,56,24); x.fill();
-    x.fillStyle='#ff5a3a'; x.beginPath(); x.arc(-78,-14,22,0,Math.PI*2); x.arc(78,-14,22,0,Math.PI*2); x.fill();
-    x.fillStyle='#fff'; x.beginPath(); x.arc(-18,-38,13,0,Math.PI*2); x.arc(18,-38,13,0,Math.PI*2); x.fill();
-    x.fillStyle='#001428'; x.beginPath(); x.arc(-18,-38,5,0,Math.PI*2); x.arc(18,-38,5,0,Math.PI*2); x.fill();
-  } else if(sceneIdx===1){ // mantis shrimp
-    x.fillStyle='#00f5c0'; round(x,-36,-52,72,104,18); x.fill();
-    for(let i=0;i<4;i++){ x.fillStyle=`hsl(${150+i*35},100%,60%)`; round(x,-36,-52+i*24,72,14,7); x.fill(); }
-    x.fillStyle='#fff'; x.beginPath(); x.arc(-14,-60,11,0,Math.PI*2); x.arc(14,-60,11,0,Math.PI*2); x.fill();
-    x.fillStyle='#001428'; x.beginPath(); x.arc(-14,-60,4,0,Math.PI*2); x.arc(14,-60,4,0,Math.PI*2); x.fill();
-  } else if(sceneIdx===2){ // angler
-    x.fillStyle='#3d2b70'; x.beginPath(); x.ellipse(0,0,78,46,0,0,Math.PI*2); x.fill();
-    x.fillStyle='#ffd84a'; x.beginPath(); x.arc(-8,-52,9,0,Math.PI*2); x.fill();
-    x.strokeStyle='#ffd84a'; x.lineWidth=2; x.beginPath(); x.moveTo(0,-28); x.lineTo(-8,-44); x.stroke();
-    x.fillStyle='#fff'; x.beginPath(); x.arc(22,-12,9,0,Math.PI*2); x.fill();
-    x.fillStyle='#001428'; x.beginPath(); x.arc(24,-12,3.5,0,Math.PI*2); x.fill();
-  } else { // turtle
-    x.fillStyle='#2a9d6f'; x.beginPath(); x.ellipse(0,0,84,58,0,0,Math.PI*2); x.fill();
+      const a2=a+Math.PI/5; x.lineTo(Math.cos(a2)*rr*.42, Math.sin(a2)*rr*.42); } x.closePath(); x.fill(); x.restore(); }
+  star(w*.27, sandY+16, 22, '#ffcc33'); star(w*.70, sandY+13, 18, '#ff7a7a');
+  const cx=w*0.5, cy=h*0.46; x.save(); x.translate(cx,cy);
+  if(sceneIdx===0){ x.fillStyle='#ff5a3a'; round(x,-62,-24,124,50,20); x.fill();
+    x.fillStyle='#ff5a3a'; x.beginPath(); x.arc(-68,-12,19,0,Math.PI*2); x.arc(68,-12,19,0,Math.PI*2); x.fill();
+    x.fillStyle='#fff'; x.beginPath(); x.arc(-16,-33,11,0,Math.PI*2); x.arc(16,-33,11,0,Math.PI*2); x.fill();
+    x.fillStyle='#001428'; x.beginPath(); x.arc(-16,-33,4.2,0,Math.PI*2); x.arc(16,-33,4.2,0,Math.PI*2); x.fill();
+  } else if(sceneIdx===1){ x.fillStyle='#00f5c0'; round(x,-32,-46,64,92,16); x.fill();
+    for(let i=0;i<4;i++){ x.fillStyle=`hsl(${150+i*35},100%,60%)`; round(x,-32,-46+i*21,64,12,6); x.fill(); }
+    x.fillStyle='#fff'; x.beginPath(); x.arc(-12,-53,9,0,Math.PI*2); x.arc(12,-53,9,0,Math.PI*2); x.fill();
+    x.fillStyle='#001428'; x.beginPath(); x.arc(-12,-53,3.5,0,Math.PI*2); x.arc(12,-53,3.5,0,Math.PI*2); x.fill();
+  } else if(sceneIdx===2){ x.fillStyle='#3d2b8a'; x.beginPath(); x.ellipse(0,0,70,41,0,0,Math.PI*2); x.fill();
+    x.fillStyle='#ffd84a'; x.beginPath(); x.arc(-7,-46,8,0,Math.PI*2); x.fill();
+    x.strokeStyle='#ffd84a'; x.lineWidth=2; x.beginPath(); x.moveTo(0,-24); x.lineTo(-7,-39); x.stroke();
+    x.fillStyle='#fff'; x.beginPath(); x.arc(20,-10,8,0,Math.PI*2); x.fill();
+    x.fillStyle='#001428'; x.beginPath(); x.arc(22,-10,3,0,Math.PI*2); x.fill();
+  } else { x.fillStyle='#2a9d6f'; x.beginPath(); x.ellipse(0,0,74,51,0,0,Math.PI*2); x.fill();
     x.strokeStyle='#14624a'; x.lineWidth=2;
-    for(let i=-2;i<=2;i++){ x.beginPath(); x.moveTo(i*18,-45); x.lineTo(i*12,45); x.stroke(); }
-    for(let j=-1;j<=1;j++){ x.beginPath(); x.moveTo(-70,j*18); x.lineTo(70,j*18); x.stroke(); }
-    x.fillStyle='#2a9d6f';
-    [[-54,-12], [54,-12], [-38,34], [38,34]].forEach(([fx,fy])=>{ x.beginPath(); x.ellipse(fx,fy,20,13,0,0,Math.PI*2); x.fill(); });
-    x.beginPath(); x.ellipse(0,-62,32,24,0,0,Math.PI*2); x.fill();
-    x.fillStyle='#001428'; x.beginPath(); x.arc(-10,-68,3,0,Math.PI*2); x.arc(10,-68,3,0,Math.PI*2); x.fill();
+    for(let i=-2;i<=2;i++){ x.beginPath(); x.moveTo(i*16,-40); x.lineTo(i*10,40); x.stroke(); }
+    for(let j=-1;j<=1;j++){ x.beginPath(); x.moveTo(-60,j*16); x.lineTo(60,j*16); x.stroke(); }
+    x.fillStyle='#2a9d6f'; [[-46,-10],[46,-10],[-32,30],[32,30]].forEach(([fx,fy])=>{ x.beginPath(); x.ellipse(fx,fy,17,11,0,0,Math.PI*2); x.fill(); });
+    x.beginPath(); x.ellipse(0,-54,27,20,0,0,Math.PI*2); x.fill();
+    x.fillStyle='#001428'; x.beginPath(); x.arc(-8,-59,2.7,0,Math.PI*2); x.arc(8,-59,2.7,0,Math.PI*2); x.fill();
   }
   x.restore();
-  // vignette
   const vg=x.createRadialGradient(w/2,h/2, Math.min(w,h)*.35, w/2,h/2, Math.max(w,h)*.7);
-  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.18)');
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.16)');
   x.fillStyle=vg; x.fillRect(0,0,w,h);
   return c;
 }
 function round(x,rx,ry,rw,rh,r){ x.beginPath(); x.moveTo(rx+r,ry); x.arcTo(rx+rw,ry,rx+rw,ry+rh,r); x.arcTo(rx+rw,ry+rh,rx,ry+rh,r); x.arcTo(rx,ry+rh,rx,ry,r); x.arcTo(rx,ry,rx+rw,ry,r); x.closePath(); }
 
-function jigsawPath(ctx, w, h, topTab, rightTab, bottomTab, leftTab){
-  const tab = Math.min(w,h)*0.22;
-  const neck = tab*0.52;
-  ctx.beginPath();
-  // top edge
-  ctx.moveTo(0,0);
-  if(topTab!==0){
-    ctx.lineTo(w*0.35,0);
-    ctx.bezierCurveTo(w*0.35,0, w*0.5-neck, -topTab*tab*0.35, w*0.5, -topTab*tab);
-    ctx.bezierCurveTo(w*0.5+neck, -topTab*tab*0.35, w*0.65,0, w*0.65,0);
-  }
-  ctx.lineTo(w,0);
-  // right edge
-  if(rightTab!==0){
-    ctx.lineTo(w, h*0.35);
-    ctx.bezierCurveTo(w, h*0.35, w+rightTab*tab, h*0.5-neck, w+rightTab*tab, h*0.5);
-    ctx.bezierCurveTo(w+rightTab*tab, h*0.5+neck, w, h*0.65, w, h*0.65);
-  }
-  ctx.lineTo(w,h);
-  // bottom edge
-  ctx.lineTo(w,h);
-  if(bottomTab!==0){
-    ctx.lineTo(w*0.65,h);
-    ctx.bezierCurveTo(w*0.65,h, w*0.5+neck, h+bottomTab*tab, w*0.5, h+bottomTab*tab);
-    ctx.bezierCurveTo(w*0.5-neck, h+bottomTab*tab, w*0.35,h, w*0.35,h);
-  }
-  ctx.lineTo(0,h);
-  // left edge
-  if(leftTab!==0){
-    ctx.lineTo(0, h*0.65);
-    ctx.bezierCurveTo(0, h*0.65, -leftTab*tab, h*0.5+neck, -leftTab*tab, h*0.5);
-    ctx.bezierCurveTo(-leftTab*tab, h*0.5-neck, 0, h*0.35, 0, h*0.35);
-  }
-  ctx.closePath();
-}
-
 function newPuzzle(){
   const count = parseInt(document.getElementById('sizeSel').value,10);
-  const map = {12:[4,3],24:[6,4],48:[8,6],80:[10,8]};
+  const map = {12:[4,3],24:[6,4],48:[8,6]};
   [cols,rows] = map[count]||[6,4];
   sceneIdx = parseInt(document.getElementById('sceneSel').value,10);
-  const boardW = canvas.width, boardH = canvas.height;
-  pieceW = Math.floor(boardW / cols);
-  pieceH = Math.floor(boardH / rows);
+
+  pieceW = Math.floor(board.width / cols);
+  pieceH = Math.floor(board.height / rows);
   const imgW = pieceW*cols, imgH = pieceH*rows;
+
   solvedImg = buildSolvedImage(imgW, imgH, SCENES[sceneIdx]);
-  // ghost preview
-  gctx.clearRect(0,0,ghostCanvas.width,ghostCanvas.height);
-  gctx.drawImage(solvedImg,0,0,ghostCanvas.width,ghostCanvas.height);
+  rctx.clearRect(0,0,refCanvas.width,refCanvas.height);
+  rctx.drawImage(solvedImg,0,0,refCanvas.width,refCanvas.height);
 
-  // build tab grid so pieces interlock
-  const tabsH = Array.from({length:rows+1},()=>Array(cols).fill(0));
-  const tabsV = Array.from({length:rows},()=>Array(cols+1).fill(0));
-  for(let r=1;r<rows;r++) for(let c=0;c<cols;c++) tabsH[r][c] = Math.random()<.5 ? 1 : -1;
-  for(let r=0;r<rows;r++) for(let c=1;c<cols;c++) tabsV[r][c] = Math.random()<.5 ? 1 : -1;
+  pieces=[]; placedCount=0; holding=null;
+  trayEl.innerHTML='';
 
-  pieces=[];
   for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
-    const top = tabsH[r][c];
-    const bottom = -tabsH[r+1][c];
-    const left = tabsV[r][c];
-    const right = -tabsV[r][c+1];
     const pc=document.createElement('canvas');
-    const pad=Math.ceil(Math.min(pieceW,pieceH)*0.28);
-    pc.width=pieceW+pad*2; pc.height=pieceH+pad*2;
+    pc.width=pieceW; pc.height=pieceH;
     const px=pc.getContext('2d');
-    px.save(); px.translate(pad,pad);
-    jigsawPath(px, pieceW, pieceH, top, right, bottom, left);
-    px.clip();
     px.drawImage(solvedImg, c*pieceW, r*pieceH, pieceW, pieceH, 0,0, pieceW, pieceH);
-    px.restore();
-    // drop shadow + outline
-    px.save(); px.translate(pad,pad);
-    jigsawPath(px, pieceW, pieceH, top, right, bottom, left);
-    px.strokeStyle='rgba(0,0,0,.55)'; px.lineWidth=2.2; px.stroke();
-    px.restore();
-    pieces.push({
-      r,c, top,right,bottom,left,
-      x:0,y:0, homeX:c*pieceW, homeY:r*pieceH,
-      placed:false, img:pc, pad,
-      w:pc.width, h:pc.height
-    });
+    // subtle inner bevel
+    px.strokeStyle='rgba(0,0,0,.38)'; px.lineWidth=1.5; px.strokeRect(.75,.75,pieceW-1.5,pieceH-1.5);
+
+    const p={r,c,placed:false, img:pc, el:null};
+    pieces.push(p);
+
+    const thumb=document.createElement('canvas');
+    const tw = Math.min(86, Math.floor(240/cols));
+    const th = Math.round(tw * pieceH / pieceW);
+    thumb.width=tw; thumb.height=th;
+    thumb.getContext('2d').drawImage(pc,0,0,tw,th);
+    thumb.className='tray-piece';
+    thumb.title=`${r+1},${c+1}`;
+    thumb.onclick=()=>pickPiece(p);
+    p.el=thumb;
+    trayEl.appendChild(thumb);
   }
-  shuffle();
+
   document.getElementById('totalN').textContent = pieces.length;
+  document.getElementById('placedN').textContent = '0';
+  document.getElementById('winPill').style.display='none';
   startT = performance.now();
   if(timer) cancelAnimationFrame(timer); tick();
+  drawBoard();
 }
 
-function shuffle(){
-  const boardW = canvas.width, boardH = canvas.height;
-  pieces.forEach(p=>{
-    p.placed=false;
-    // scatter around the edges
-    const side = Math.floor(Math.random()*4);
-    if(side===0){ p.x = Math.random()*(boardW-p.w); p.y = -10 - Math.random()*40; }
-    else if(side===1){ p.x = boardW - p.w + 10 + Math.random()*30; p.y = Math.random()*(boardH-p.h); }
-    else if(side===2){ p.x = Math.random()*(boardW-p.w); p.y = boardH - p.h + 18 + Math.random()*40; }
-    else { p.x = -p.w + 10 - Math.random()*30; p.y = Math.random()*(boardH-p.h); }
+function pickPiece(p){
+  if(p.placed) return;
+  if(holding===p){ holding=null; p.el.style.outline=''; drawBoard(); return; }
+  if(holding) holding.el.style.outline='';
+  holding=p;
+  p.el.style.outline='2px solid #22d3ee';
+  drawBoard();
+}
+
+board.addEventListener('click', e=>{
+  if(!holding) return;
+  const rect=board.getBoundingClientRect();
+  const scaleX = board.width / rect.width, scaleY = board.height / rect.height;
+  const mx = (e.clientX-rect.left)*scaleX;
+  const my = (e.clientY-rect.top)*scaleY;
+  const c = Math.floor(mx / pieceW);
+  const r = Math.floor(my / pieceH);
+  if(r<0||r>=rows||c<0||c>=cols) return;
+  // place in its correct slot (snap)
+  placePiece(holding);
+});
+
+function placePiece(p){
+  p.placed = true;
+  placedCount++;
+  if(p.el){ p.el.style.opacity='.28'; p.el.style.outline=''; p.el.onclick=null; p.el.style.cursor='default'; }
+  if(holding===p) holding=null;
+  document.getElementById('placedN').textContent = placedCount;
+  if(placedCount===pieces.length){ document.getElementById('winPill').style.display='inline-block'; }
+  drawBoard();
+}
+
+function drawBoard(){
+  bctx.clearRect(0,0,board.width,board.height);
+  // board background tint
+  bctx.fillStyle='#001828'; bctx.fillRect(0,0,cols*pieceW, rows*pieceH);
+  // draw placed pieces
+  pieces.filter(p=>p.placed).forEach(p=>{
+    bctx.drawImage(p.img, p.c*pieceW, p.r*pieceH);
   });
-  // shuffle draw order
-  for(let i=pieces.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pieces[i],pieces[j]]=[pieces[j],pieces[i]]; }
-  updatePlaced();
-}
-
-function updatePlaced(){
-  let n=0; pieces.forEach(p=>{ if(p.placed) n++; });
-  document.getElementById('placedN').textContent = n;
-  const winEl=document.getElementById('winPill');
-  if(n===pieces.length && pieces.length){ winEl.style.display='inline-block'; }
-  else { winEl.style.display='none'; }
-}
-
-function draw(){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  // faint board grid
-  ctx.strokeStyle='rgba(255,255,255,.065)'; ctx.lineWidth=1;
-  for(let c=1;c<cols;c++){ ctx.beginPath(); ctx.moveTo(c*pieceW,0); ctx.lineTo(c*pieceW, rows*pieceH); ctx.stroke(); }
-  for(let r=1;r<rows;r++){ ctx.beginPath(); ctx.moveTo(0,r*pieceH); ctx.lineTo(cols*pieceW,r*pieceH); ctx.stroke(); }
-  // placed pieces first (under)
-  pieces.filter(p=>p.placed).forEach(drawPiece);
-  // floating pieces
-  pieces.filter(p=>!p.placed && p!==dragging).forEach(drawPiece);
-  if(dragging) drawPiece(dragging, true);
-  requestAnimationFrame(draw);
-}
-function drawPiece(p, lift){
-  ctx.save();
-  if(lift){ ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=18; ctx.shadowOffsetY=8; }
-  ctx.drawImage(p.img, p.x, p.y);
-  ctx.restore();
-}
-
-function hitTest(mx,my){
-  for(let i=pieces.length-1;i>=0;i--){
-    const p=pieces[i];
-    if(p.placed) continue;
-    if(mx>=p.x && mx<=p.x+p.w && my>=p.y && my<=p.y+p.h) return p;
+  // puzzle grid outlines – shows where every piece goes
+  bctx.strokeStyle='rgba(120,240,255,.55)';
+  bctx.lineWidth=1.5;
+  for(let c=1;c<cols;c++){ bctx.beginPath(); bctx.moveTo(c*pieceW,0); bctx.lineTo(c*pieceW, rows*pieceH); bctx.stroke(); }
+  for(let r=1;r<rows;r++){ bctx.beginPath(); bctx.moveTo(0,r*pieceH); bctx.lineTo(cols*pieceW, r*pieceH); bctx.stroke(); }
+  // outer border
+  bctx.strokeStyle='rgba(160,255,255,.75)'; bctx.lineWidth=2;
+  bctx.strokeRect(0.5,0.5, cols*pieceW-1, rows*pieceH-1);
+  // highlight held piece ghost
+  if(holding){
+    const hx = holding.c*pieceW, hy = holding.r*pieceH;
+    bctx.save();
+    bctx.globalAlpha=.38;
+    bctx.drawImage(holding.img, hx, hy);
+    bctx.globalAlpha=1;
+    bctx.strokeStyle='#facc15'; bctx.lineWidth=3;
+    bctx.strokeRect(hx+1.5, hy+1.5, pieceW-3, pieceH-3);
+    bctx.restore();
   }
-  return null;
 }
-function toCanvasCoords(e){
-  const rect=canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
-  const t = e.touches ? e.touches[0] : e;
-  return [(t.clientX-rect.left)*scaleX, (t.clientY-rect.top)*scaleY];
-}
-
-canvas.addEventListener('pointerdown', e=>{
-  const [mx,my]=toCanvasCoords(e);
-  const p=hitTest(mx,my); if(!p) return;
-  dragging=p; dragOffX=mx-p.x; dragOffY=my-p.y;
-  // bring to front
-  const idx=pieces.indexOf(p); pieces.splice(idx,1); pieces.push(p);
-  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove', e=>{
-  if(!dragging) return;
-  const [mx,my]=toCanvasCoords(e);
-  dragging.x = mx - dragOffX;
-  dragging.y = my - dragOffY;
-  // snap check
-  const hx = dragging.homeX - dragging.pad;
-  const hy = dragging.homeY - dragging.pad;
-  if(Math.abs(dragging.x - hx) < snapDist && Math.abs(dragging.y - hy) < snapDist){
-    dragging.x = hx; dragging.y = hy; dragging.placed = true;
-    dragging=null;
-    updatePlaced();
-  }
-});
-function endDrag(){ dragging=null; }
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
 
 function tick(){
   document.getElementById('timeN').textContent = ((performance.now()-startT)/1000).toFixed(1);
   timer=requestAnimationFrame(tick);
 }
 
-// UI
-document.getElementById('shuffleBtn').onclick = ()=>{ newPuzzle(); };
-document.getElementById('sceneSel').onchange = ()=>{ newPuzzle(); };
-document.getElementById('sizeSel').onchange = ()=>{ newPuzzle(); };
-document.getElementById('ghostBtn').onclick = ()=>{
-  ghostCanvas.classList.toggle('on');
-};
-document.getElementById('edgesBtn').onclick = function(){
-  showEdgesOnly = !showEdgesOnly;
-  this.classList.toggle('active', showEdgesOnly);
-  if(showEdgesOnly){
-    pieces.forEach(p=>{
-      const isEdge = p.r===0 || p.r===rows-1 || p.c===0 || p.c===cols-1;
-      if(!isEdge && !p.placed){
-        p.x = -9999; p.y = -9999;
-      }
-    });
-  } else {
-    shuffle();
-  }
-};
+document.getElementById('shuffleBtn').onclick = ()=>newPuzzle();
+document.getElementById('sceneSel').onchange = ()=>newPuzzle();
+document.getElementById('sizeSel').onchange = ()=>newPuzzle();
 
-function fitCanvas(){
-  const wrap = document.getElementById('boardWrap');
-  const cssW = wrap.clientWidth;
-  const cssH = Math.round(cssW * 0.655);
-  canvas.style.height = cssH + 'px';
-}
-window.addEventListener('resize', fitCanvas);
-fitCanvas();
 newPuzzle();
-draw();
 </script>
 </body>
 </html>
