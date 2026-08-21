@@ -168,6 +168,39 @@ function makeSolvedCanvas(n){
     x.beginPath(); x.moveTo(0,i*cell); x.lineTo(S,i*cell); x.stroke(); }
   return c;
 }
+// Draw just the silhouette/outline of a critter – used for the etched board guides
+function drawCritterOutline(x, R, type){
+  x.save();
+  x.lineWidth = Math.max(2.2, R * 0.065);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  if(type==='crab'){
+    // body oval
+    x.beginPath(); x.ellipse(0,0,R*1.0,R*0.72,0,0,Math.PI*2); x.stroke();
+    // claws
+    x.beginPath(); x.arc(-R*1.05,-R*0.1,R*0.32,0,Math.PI*2); x.stroke();
+    x.beginPath(); x.arc(R*1.05,-R*0.1,R*0.32,0,Math.PI*2); x.stroke();
+    // eyes
+    x.beginPath(); x.arc(-R*0.28,-R*0.55, R*0.18,0,Math.PI*2); x.stroke();
+    x.beginPath(); x.arc(R*0.28,-R*0.55, R*0.18,0,Math.PI*2); x.stroke();
+  } else if(type==='mantis'){
+    // body rectangle with rounded corners
+    roundedRect(x, -R*0.45,-R*0.9, R*0.9, R*1.8, R*0.3); x.stroke();
+    // eye stalks
+    x.beginPath(); x.arc(-R*0.22,-R*1.05,R*0.17,0,Math.PI*2); x.stroke();
+    x.beginPath(); x.arc(R*0.22,-R*1.05,R*0.17,0,Math.PI*2); x.stroke();
+    // band dividers
+    for(let i=1;i<4;i++){ x.beginPath(); x.moveTo(-R*0.45, -R*0.9 + i*R*0.45); x.lineTo(R*0.45, -R*0.9 + i*R*0.45); x.stroke(); }
+  } else if(type==='urchin'){
+    // spines
+    for(let a=0;a<16;a++){ const ang=a*Math.PI*2/16; x.beginPath(); x.moveTo(0,0);
+      x.lineTo(Math.cos(ang)*R*1.05, Math.sin(ang)*R*1.05); x.stroke(); }
+    // center body
+    x.beginPath(); x.arc(0,0,R*0.5,0,Math.PI*2); x.stroke();
+  } else { // seastar
+    star(x,0,0,5,R*0.95,R*0.42); x.stroke();
+  }
+  x.restore();
+}
 function drawCritter(x, cx, cy, R, type, seed){
   x.save(); x.translate(cx,cy);
   const hue = (seed*53)%360;
@@ -289,23 +322,51 @@ function render(){
     requestAnimationFrame(render);
     return;
   }
+  // --- etched board guides: draw the critter that BELONGS in each cell ---
+  const critters = ['crab','mantis','urchin','seastar'];
+  for(let r=0;r<grid;r++) for(let c=0;c<grid;c++){
+    const dx = c*cell, dy = r*cell;
+    const cx = dx + cell/2, cy = dy + cell/2;
+    const pick = critters[(r*grid + c) % critters.length];
+    // cell background
+    ctx.fillStyle = '#001a2e';
+    ctx.fillRect(dx+1, dy+1, cell-2, cell-2);
+    // etched critter silhouette (the one that belongs here)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,255,213,0.28)';
+    ctx.shadowColor = 'rgba(0,255,213,0.35)';
+    ctx.shadowBlur = 6;
+    ctx.translate(cx, cy);
+    drawCritterOutline(ctx, cell*0.33, pick);
+    ctx.restore();
+    // cell grid line
+    ctx.strokeStyle='rgba(0,255,213,.20)';
+    ctx.lineWidth=1.5;
+    ctx.strokeRect(dx+0.5, dy+0.5, cell-1, cell-1);
+  }
+
   const beatPulse = musicOn ? 1 + 0.07*Math.sin(pulse* (LEVELS[level].bpm/60)) : 1;
   tiles.forEach(t=>{
     const sx = t.sc * cell, sy = t.sr * cell;
     const dx = t.c * cell, dy = t.r * cell;
+    const isCorrect = (t.r === t.sr && t.c === t.sc);
     // glow
     ctx.save();
     ctx.shadowColor = '#00ffd5';
     ctx.shadowBlur = musicOn ? 12 : 4;
     // wavy pulse
     const wob = musicOn ? Math.sin(pulse + t.r + t.c)*2 : 0;
+    // draw the actual tile image (the critter currently sitting here)
+    ctx.globalAlpha = isCorrect ? 1.0 : 0.92;
     ctx.drawImage(solvedPattern, sx,sy,cell,cell, dx+wob, dy, cell*beatPulse - (beatPulse-1)*cell, cell*beatPulse - (beatPulse-1)*cell);
     ctx.restore();
-    // tile border
-    ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=2;
+    // tile border – green if correct, white otherwise
+    ctx.strokeStyle = isCorrect ? 'rgba(0,255,150,.85)' : 'rgba(255,255,255,.45)';
+    ctx.lineWidth = isCorrect ? 3 : 2;
     ctx.strokeRect(dx+1, dy+1, cell-2, cell-2);
     // coord hint
-    ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fillRect(dx+4, dy+4, 36,18);
+    ctx.fillStyle='rgba(0,0,0,.40)';
+    ctx.fillRect(dx+4, dy+4, 36,18);
     ctx.fillStyle='#cffff7'; ctx.font='12px system-ui'; ctx.fillText(`${t.sr+1},${t.sc+1}`, dx+8, dy+17);
   });
   if(lastHint){
