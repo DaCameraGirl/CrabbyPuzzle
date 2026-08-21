@@ -239,6 +239,18 @@ function drawBoard(){
   bctx.clearRect(0,0,board.width,board.height);
   // board background tint
   bctx.fillStyle='#001828'; bctx.fillRect(0,0,cols*pieceW, rows*pieceH);
+  // etched ghost pieces – faint preview of what belongs in each empty cell
+  pieces.filter(p=>!p.placed).forEach(p=>{
+    const dx = p.c * pieceW, dy = p.r * pieceH;
+    bctx.save();
+    bctx.globalAlpha = 0.22;
+    bctx.drawImage(p.img, dx, dy);
+    bctx.globalAlpha = 1;
+    bctx.strokeStyle = 'rgba(34,211,238,0.35)';
+    bctx.lineWidth = 1.5;
+    bctx.strokeRect(dx+0.5, dy+0.5, pieceW-1, pieceH-1);
+    bctx.restore();
+  });
   // draw placed pieces
   pieces.filter(p=>p.placed).forEach(p=>{
     bctx.drawImage(p.img, p.c*pieceW, p.r*pieceH);
