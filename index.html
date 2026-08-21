@@ -27,7 +27,7 @@
       linear-gradient(180deg, #07394a 0%, var(--bg) 70%);
   }
   main {
-    width:min(1040px, calc(100% - 32px));
+    width:min(1120px, calc(100% - 32px));
     margin:0 auto;
     padding:34px 0 40px;
   }
@@ -37,6 +37,7 @@
     gap:18px;
     align-items:flex-end;
     margin-bottom:22px;
+    flex-wrap:wrap;
   }
   h1 {
     margin:0;
@@ -52,7 +53,7 @@
   }
   .games {
     display:grid;
-    grid-template-columns:repeat(2, minmax(0, 1fr));
+    grid-template-columns:repeat(3, minmax(0, 1fr));
     gap:18px;
   }
   .game {
@@ -120,13 +121,20 @@
     color:#03202b;
     font-weight:800;
   }
+  .tag {
+    font-size:.72rem; font-weight:700; color:#03202b; background:#facc15;
+    padding:2px 8px; border-radius:999px; margin-left:6px; vertical-align:middle;
+  }
   footer {
     margin-top:22px;
     color:#8fc9c4;
     font-size:.9rem;
   }
   footer a { color:#baf7ff; }
-  @media (max-width:760px) {
+  @media (max-width:980px) {
+    .games { grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:680px) {
     header { display:block; }
     .tagline { margin-top:12px; }
     .games { grid-template-columns:1fr; }
@@ -140,7 +148,7 @@
     <div>
       <h1>Crabby Puzzle Arcade</h1>
     </div>
-    <p class="tagline">One GitHub Pages site for both ocean games. Pick a game and play from the same main link.</p>
+    <p class="tagline">Three ocean games, one GitHub Pages link. Pick a game and play.</p>
   </header>
 
   <section class="games" aria-label="Games">
@@ -156,14 +164,32 @@
       <span class="play">Play Match</span>
     </a>
 
+    <a class="game" href="jigsaw/">
+      <div class="scene" aria-hidden="true">
+        <span class="piece" style="background:#053247">🧩</span>
+        <span class="piece" style="background:#053247">🦀</span>
+        <span class="piece" style="background:#053247">🐢</span>
+        <span class="piece" style="background:#053247">🧩</span>
+        <span class="piece" style="background:#053247">🪸</span>
+        <span class="piece" style="background:#053247">🧩</span>
+        <span class="piece" style="background:#053247">🦐</span>
+        <span class="piece" style="background:#053247">🧩</span>
+      </div>
+      <div>
+        <h2>Reef Jigsaw</h2>
+        <p>Real interlocking jigsaw pieces. 12–80 pieces, 4 ocean scenes.</p>
+      </div>
+      <span class="play">Play Jigsaw</span>
+    </a>
+
     <a class="game" href="puzzle/">
       <div class="scene" aria-hidden="true">
         <span class="piece pulse">🦀</span><span class="piece pulse">🦐</span><span class="piece pulse">⭐</span><span class="piece pulse">🪸</span>
         <span class="piece pulse">🦔</span><span class="piece pulse">🌊</span><span class="piece pulse">🦀</span><span class="piece pulse">🦐</span>
       </div>
       <div>
-        <h2>Ocean Pulse Puzzle</h2>
-        <p>Slide bright reef pieces through four music-reactive puzzle levels.</p>
+        <h2>Ocean Pulse <span class="tag">Kids</span></h2>
+        <p>Tile-swap picture puzzle. Four music-reactive levels.</p>
       </div>
       <span class="play">Play Puzzle</span>
     </a>
